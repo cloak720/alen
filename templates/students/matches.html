@@ -1,0 +1,47 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, chip, empty, rating_line, score %}
+{% block title %}Your matches{% endblock %}
+{% block crumb %}matches{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="label">matching.py — ranked by fit</span>
+    <h1>Skill matches</h1>
+    <p>Students ranked by how well their skills fit yours. Mutual swaps come first.</p>
+  </div>
+  <a class="btn btn-sm" href="{{ url_for('skills.edit_profile', tab='skills') }}">{{ icon('edit', 'i-sm') }} Edit my skills</a>
+</div>
+
+<section class="card card-pad" style="margin-bottom:20px">
+  <div class="grid-2" style="gap:24px">
+    <div>
+      <span class="mono faint" style="font-size:10.5px;letter-spacing:.06em">YOU TEACH</span>
+      <div class="chips" style="margin-top:8px">{% for s in mine.teach %}{{ chip(s, 'teach') }}{% else %}<span class="faint" style="font-size:13px">Nothing yet</span>{% endfor %}</div>
+    </div>
+    <div>
+      <span class="mono faint" style="font-size:10.5px;letter-spacing:.06em">YOU WANT TO LEARN</span>
+      <div class="chips" style="margin-top:8px">{% for s in mine.learn %}{{ chip(s, 'learn') }}{% else %}<span class="faint" style="font-size:13px">Nothing yet</span>{% endfor %}</div>
+    </div>
+  </div>
+  <p class="faint" style="font-size:12.5px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+    {{ icon('info', 'i-sm') }} Match % = 50 points if they teach something you want (+10 for covering more of your list) + 25 if they want something you teach (+5 for breadth) + 10 for their teaching level.
+  </p>
+</section>
+
+<div class="filter-pills">
+  <a class="{{ 'active' if view == 'all' }}" href="{{ url_for('skills.matches') }}">All · {{ total }}</a>
+  <a class="{{ 'active' if view == 'mutual' }}" href="{{ url_for('skills.matches', view='mutual') }}">Mutual · {{ counts.mutual }}</a>
+  <a class="{{ 'active' if view == 'teachers' }}" href="{{ url_for('skills.matches', view='teachers') }}">Can teach me · {{ counts.teachers }}</a>
+  <a class="{{ 'active' if view == 'learners' }}" href="{{ url_for('skills.matches', view='learners') }}">Want my skills · {{ counts.learners }}</a>
+</div>
+
+{% if not mine.teach and not mine.learn %}
+{{ empty('layers', 'Add your skills to get matched', 'Matching compares what you teach and want to learn with every other student. Add a few skills to begin.', url_for('skills.edit_profile', tab='skills'), 'Add skills') }}
+{% elif matches %}
+<div class="match-grid">
+  {% for p in matches %}{% include "students/_card.html" %}{% endfor %}
+</div>
+{% else %}
+{{ empty('target', 'No matches in this view', 'No students fit this filter yet. Try another tab, or add more skills to widen your matches.', url_for('skills.explore'), 'Browse all students') }}
+{% endif %}
+{% endblock %}

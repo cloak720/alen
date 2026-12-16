@@ -1,0 +1,86 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, stars, empty, date_block %}
+{% block title %}Reviews{% endblock %}
+{% block crumb %}reviews/{{ tab }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="label">reviews.log</span>
+    <h1>Reviews and ratings</h1>
+    <p>Feedback from completed sessions. Every review is tied to a real session.</p>
+  </div>
+</div>
+
+<div class="grid-main">
+  <div>
+    <nav class="tabs">
+      <a class="{{ 'active' if tab == 'received' }}" href="{{ url_for('reviews.index', tab='received') }}">Received <span class="count">{{ received|length }}</span></a>
+      <a class="{{ 'active' if tab == 'given' }}" href="{{ url_for('reviews.index', tab='given') }}">Given <span class="count">{{ given|length }}</span></a>
+      <a class="{{ 'active' if tab == 'pending' }}" href="{{ url_for('reviews.index', tab='pending') }}">To write <span class="count">{{ pending|length }}</span></a>
+    </nav>
+
+    {% if tab == 'pending' %}
+      {% if pending %}
+      <section class="card">
+        {% for p in pending %}
+        <article class="session">
+          {{ date_block(p.scheduled_at) }}
+          <div style="min-width:0">
+            <div class="row" style="gap:8px;flex-wrap:wrap"><span class="topic">{{ p.topic }}</span><span class="role {{ p.my_role }}">{{ p.my_role }}</span></div>
+            <div class="facts"><span>{{ avatar(p.partner_name, p.partner_image, 'xs', p.partner_id) }} {{ p.partner_name }} · {{ p.skill_label }}</span><span>{{ icon('check', 'i-sm') }} Completed {{ p.completed_at|ago }}</span></div>
+          </div>
+          <div class="actions"><a class="btn btn-sm btn-ink" href="{{ url_for('reviews.new', session_id=p.session_id) }}">{{ icon('star', 'i-sm') }} Write review</a></div>
+        </article>
+        {% endfor %}
+      </section>
+      {% else %}
+      {{ empty('check', 'No reviews to write', 'When a session is completed you can rate your partner here.') }}
+      {% endif %}
+    {% else %}
+      {% set rows = received if tab == 'received' else given %}
+      {% if rows %}
+      <section class="card">
+        {% for r in rows %}
+        {% set name = r.reviewer_name if tab == 'received' else r.reviewed_name %}
+        {% set img = r.reviewer_image if tab == 'received' else r.reviewed_image %}
+        {% set pid = r.reviewer_id if tab == 'received' else r.reviewed_user_id %}
+        <div class="review">
+          <div class="head">
+            <a href="{{ url_for('skills.profile', user_id=pid) }}">{{ avatar(name, img, 'sm', pid) }}</a>
+            <div class="who"><b>{{ 'From ' if tab == 'received' else 'To ' }}{{ name }}</b><span>{{ r.topic }} · {{ r.skill_label }} · {{ r.created_at|ago }}</span></div>
+            {{ stars(r.rating) }}
+          </div>
+          {% if r.feedback %}<p>{{ r.feedback }}</p>{% else %}<p class="faint">No written feedback.</p>{% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% else %}
+      {{ empty('star', 'No reviews yet' if tab == 'received' else "You haven't reviewed anyone yet", 'Reviews show up after sessions are completed.') }}
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <aside class="stack">
+    <section class="card card-pad">
+      <span class="label">your.rating</span>
+      <div class="row" style="margin:14px 0 16px;align-items:flex-end">
+        <span class="big-rating">{{ '%.1f'|format(g.user.avg_rating|float) if g.user.review_count else '—' }}</span>
+        <div style="padding-bottom:6px">{{ stars(g.user.avg_rating|float) }}<div class="faint" style="font-size:12px">{{ g.user.review_count }} review{{ 's' if g.user.review_count != 1 }}</div></div>
+      </div>
+      <div class="dist">
+        {% for d in distribution %}
+        <div class="dist-row"><span>{{ d.stars }}★</span><div class="bar"><span style="width:{{ d.pct }}%"></span></div><span>{{ d.count }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="card card-pad">
+      <span class="label">rules</span>
+      <ul style="margin:12px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-soft);display:grid;gap:6px">
+        <li>Only completed sessions can be reviewed.</li>
+        <li>Only the two people in a session can review each other.</li>
+        <li>One review per person per session.</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

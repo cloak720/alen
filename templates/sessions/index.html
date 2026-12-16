@@ -1,0 +1,136 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, pill, empty, date_block %}
+{% block title %}Sessions{% endblock %}
+{% block crumb %}sessions/{{ tab }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="label">calendar.frame</span>
+    <h1>Learning sessions</h1>
+    <p>Plan sessions with your exchange partners and keep a record of what you've learned.</p>
+  </div>
+  {% if exchanges %}<a class="btn btn-sm btn-brand" href="#schedule">{{ icon('plus', 'i-sm') }} Schedule session</a>{% endif %}
+</div>
+
+<section class="stats">
+  <div class="card stat accent"><div class="k">Upcoming {{ icon('calendar') }}</div><div class="v">{{ stats.upcoming }}</div><div class="s">scheduled ahead</div></div>
+  <div class="card stat"><div class="k">Completed {{ icon('check') }}</div><div class="v">{{ stats.completed }}</div><div class="s">{{ stats.taught }} taught · {{ stats.learned }} learned</div></div>
+  <div class="card stat"><div class="k">Hours exchanged {{ icon('clock') }}</div><div class="v">{{ (stats.minutes / 60)|round(1) }}</div><div class="s">across completed sessions</div></div>
+  <div class="card stat"><div class="k">Needs update {{ icon('hourglass') }}</div><div class="v">{{ stats.awaiting }}</div><div class="s">{% if stats.awaiting %}<a href="{{ url_for('sessions.index', tab='awaiting') }}">mark as done</a>{% else %}all up to date{% endif %}</div></div>
+</section>
+
+<div class="grid-main">
+  <div>
+    <nav class="tabs">
+      {% for key, label in [('upcoming', 'Upcoming'), ('awaiting', 'Awaiting completion'), ('completed', 'History'), ('cancelled', 'Cancelled')] %}
+      <a class="{{ 'active' if tab == key }}" href="{{ url_for('sessions.index', tab=key) }}">{{ label }} <span class="count">{{ groups[key]|length }}</span></a>
+      {% endfor %}
+    </nav>
+
+    {% set rows = groups[tab] %}
+    {% if rows %}
+    <section class="card">
+      {% for s in rows %}
+      <article class="session">
+        {{ date_block(s.scheduled_at, tab == 'upcoming' and loop.first) }}
+        <div style="min-width:0">
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <span class="topic">{{ s.topic }}</span>
+            <span class="role {{ s.my_role }}">{{ s.my_role }}</span>
+            {% if tab == 'awaiting' %}<span class="pill pill-awaiting">awaiting</span>{% elif tab != 'upcoming' %}{{ pill(s.status) }}{% endif %}
+          </div>
+          <div class="facts">
+            <span>{{ icon('clock', 'i-sm') }} {{ s.scheduled_at|dt('time') }} – {{ s.ends_at|dt('time') }} · {{ s.duration_minutes }} min</span>
+            <span>{{ avatar(s.partner_name, s.partner_image, 'xs', s.partner_id) }} {{ s.partner_name }} · {{ s.skill_label }}</span>
+            <span>{{ icon('video' if s.mode == 'Online' else 'pin', 'i-sm') }} {{ s.location or s.mode }}</span>
+            {% if s.completed_at %}<span>{{ icon('check', 'i-sm') }} Completed {{ s.completed_at|ago }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="actions">
+          {% if s.status == 'SCHEDULED' %}
+            {% if s.scheduled_at <= now %}
+            <form method="post" action="{{ url_for('sessions.complete', session_id=s.session_id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-success" type="submit">{{ icon('check', 'i-sm') }} Mark completed</button>
+            </form>
+            {% endif %}
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('chat.thread', request_id=s.request_id) }}" aria-label="Chat">{{ icon('chat', 'i-sm') }}</a>
+            <form method="post" action="{{ url_for('sessions.cancel', session_id=s.session_id) }}" data-confirm="Cancel “{{ s.topic }}” with {{ s.partner_name }}?">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="back" value="{{ request.full_path }}">
+              <button class="btn btn-sm btn-danger" type="submit">Cancel</button>
+            </form>
+          {% elif s.status == 'COMPLETED' %}
+            {% if s.my_review %}
+            <span class="faint" style="font-size:12.5px">{{ icon('check', 'i-sm') }} Reviewed</span>
+            {% else %}
+            <a class="btn btn-sm btn-ink" href="{{ url_for('reviews.new', session_id=s.session_id) }}">{{ icon('star', 'i-sm') }} Review</a>
+            {% endif %}
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+    {% else %}
+      {% if tab == 'upcoming' %}
+      {{ empty('calendar', 'No upcoming sessions', 'Pick one of your exchanges and schedule a time that works for both of you.' if exchanges else 'Sessions can be scheduled once one of your learning requests is accepted.', None if exchanges else url_for('skills.matches'), None if exchanges else 'Find a match') }}
+      {% elif tab == 'awaiting' %}
+      {{ empty('check', 'Nothing to update', 'Sessions whose start time has passed show up here until someone marks them completed.') }}
+      {% elif tab == 'completed' %}
+      {{ empty('book', 'No completed sessions yet', 'Your learning history will build up here.') }}
+      {% else %}
+      {{ empty('x', 'No cancelled sessions', 'Good news: nothing has been called off.') }}
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <aside class="stack" id="schedule">
+    <section class="card card-pad">
+      <span class="label brand">session.new</span>
+      <h3 style="font-size:17px;margin:10px 0 16px">Schedule a session</h3>
+      {% if exchanges %}
+      <form method="post" action="{{ url_for('sessions.create') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="request_id">Exchange</label>
+          <select class="select" id="request_id" name="request_id" required>
+            {% for e in exchanges %}
+            <option value="{{ e.request_id }}" {{ 'selected' if preselect == e.request_id }}>{{ e.skill_label }} — {{ e.my_role }} with {{ e.partner_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="topic">Topic</label>
+          <input class="input" id="topic" name="topic" maxlength="150" placeholder="e.g. Intro to pandas" required>
+        </div>
+        <div class="field">
+          <label for="scheduled_at">Date and time</label>
+          <input class="input" type="datetime-local" id="scheduled_at" name="scheduled_at" min="{{ min_dt }}" required>
+        </div>
+        <div class="form-row" style="margin-top:16px">
+          <div class="field">
+            <label for="duration">Duration</label>
+            <select class="select" id="duration" name="duration">
+              {% for d in durations %}<option value="{{ d }}" {{ 'selected' if d == 60 }}>{{ d }} min</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="mode">Format</label>
+            <select class="select" id="mode" name="mode">
+              {% for m in modes %}<option>{{ m }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="location">Location or meeting link <span class="faint" style="font-weight:400">(optional)</span></label>
+          <input class="input" id="location" name="location" maxlength="200" placeholder="Library room 3 / meet.google.com/…">
+        </div>
+        <button class="btn btn-ink btn-block" type="submit" style="margin-top:18px">{{ icon('calendar', 'i-sm') }} Schedule</button>
+      </form>
+      {% else %}
+      {{ empty('exchange', 'No active exchanges', 'You need an accepted learning request before you can schedule a session.', url_for('requests.index'), 'View requests', True) }}
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

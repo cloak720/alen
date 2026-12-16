@@ -1,0 +1,87 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, pill, empty %}
+{% block title %}Requests{% endblock %}
+{% block crumb %}requests/{{ box }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="label">requests.queue</span>
+    <h1>Learning requests</h1>
+    <p>{% if box == 'incoming' %}Students who want to learn from you.{% else %}Requests you've sent to other students.{% endif %}</p>
+  </div>
+  <a class="btn btn-sm btn-ink" href="{{ url_for('skills.matches') }}">{{ icon('plus', 'i-sm') }} New request</a>
+</div>
+
+<nav class="tabs">
+  <a class="{{ 'active' if box == 'incoming' }}" href="{{ url_for('requests.index', box='incoming') }}">{{ icon('inbox', 'i-sm') }} Incoming <span class="count">{{ counts.incoming_pending }} pending</span></a>
+  <a class="{{ 'active' if box == 'outgoing' }}" href="{{ url_for('requests.index', box='outgoing') }}">{{ icon('send', 'i-sm') }} Outgoing <span class="count">{{ counts.outgoing_pending }} pending</span></a>
+</nav>
+
+<div class="filter-pills">
+  <a class="{{ 'active' if not status }}" href="{{ url_for('requests.index', box=box) }}">All · {{ total }}</a>
+  {% for s in ['PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED'] %}
+  <a class="{{ 'active' if status == s }}" href="{{ url_for('requests.index', box=box, status=s|lower) }}">{{ s|capitalize }} · {{ tally[s] }}</a>
+  {% endfor %}
+</div>
+
+{% if rows %}
+<section class="card">
+  {% for r in rows %}
+  {% set other_id = r.sender_id if box == 'incoming' else r.receiver_id %}
+  {% set other_name = r.sender_name if box == 'incoming' else r.receiver_name %}
+  {% set other_img = r.sender_image if box == 'incoming' else r.receiver_image %}
+  {% set other_dept = r.sender_department if box == 'incoming' else r.receiver_department %}
+  <article class="req">
+    <a href="{{ url_for('skills.profile', user_id=other_id) }}">{{ avatar(other_name, other_img, '', other_id) }}</a>
+    <div style="min-width:0">
+      <div class="head">
+        <a href="{{ url_for('skills.profile', user_id=other_id) }}"><strong>{{ other_name }}</strong></a>
+        {{ pill(r.status) }}
+      </div>
+      <div class="muted" style="font-size:13.5px;margin-top:2px">
+        {% if box == 'incoming' %}wants to learn <b style="color:var(--ink)">{{ r.skill_label }}</b> from you{% else %}you asked to learn <b style="color:var(--ink)">{{ r.skill_label }}</b>{% endif %} · {{ other_dept }}
+      </div>
+      {% if r.message %}<div class="msg">{{ r.message }}</div>{% endif %}
+      <div class="facts">
+        <span>{{ icon('clock', 'i-sm') }} Sent {{ r.created_at|ago }}</span>
+        {% if r.proposed_at %}<span>{{ icon('calendar', 'i-sm') }} Proposed {{ r.proposed_at|dt }}{% if r.proposed_at < now %} <em class="faint">(passed)</em>{% endif %}</span>{% endif %}
+        {% if r.responded_at %}<span>{{ icon('check', 'i-sm') }} {{ r.status|lower|capitalize }} {{ r.responded_at|ago }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="actions">
+      {% if r.status == 'PENDING' and box == 'incoming' %}
+        <form method="post" action="{{ url_for('requests.accept', request_id=r.request_id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          {% if r.proposed_at and r.proposed_at > now %}<input type="hidden" name="schedule_proposed" value="1">{% endif %}
+          <button class="btn btn-sm btn-success btn-block" type="submit">{{ icon('check', 'i-sm') }} Accept</button>
+        </form>
+        <form method="post" action="{{ url_for('requests.reject', request_id=r.request_id) }}" data-confirm="Decline {{ other_name }}'s request for {{ r.skill_label }}?">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="back" value="{{ request.full_path }}">
+          <button class="btn btn-sm btn-danger btn-block" type="submit">{{ icon('x', 'i-sm') }} Decline</button>
+        </form>
+        {% if r.proposed_at and r.proposed_at > now %}<span class="faint" style="font-size:11.5px;text-align:center">Accepting books the proposed time</span>{% endif %}
+      {% elif r.status == 'PENDING' %}
+        <form method="post" action="{{ url_for('requests.cancel', request_id=r.request_id) }}" data-confirm="Cancel your request to {{ other_name }}?">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="back" value="{{ request.full_path }}">
+          <button class="btn btn-sm btn-block" type="submit">Cancel request</button>
+        </form>
+      {% elif r.status == 'ACCEPTED' %}
+        <a class="btn btn-sm btn-ink btn-block" href="{{ url_for('chat.thread', request_id=r.request_id) }}">{{ icon('chat', 'i-sm') }} Open chat</a>
+        <a class="btn btn-sm btn-block" href="{{ url_for('sessions.index', request_id=r.request_id) }}#schedule">{{ icon('calendar', 'i-sm') }} Schedule</a>
+      {% else %}
+        <a class="btn btn-sm btn-block" href="{{ url_for('skills.profile', user_id=other_id) }}">View profile</a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+  {% if box == 'incoming' %}
+  {{ empty('inbox', 'No ' ~ (status|lower ~ ' ' if status else '') ~ 'requests', 'When other students ask to learn from you, their requests appear here. Listing more teaching skills helps.', url_for('skills.edit_profile', tab='skills'), 'Add teaching skills') }}
+  {% else %}
+  {{ empty('send', 'No ' ~ (status|lower ~ ' ' if status else '') ~ 'requests sent', 'Find a student who teaches what you want to learn and send them a request.', url_for('skills.matches'), 'Find matches') }}
+  {% endif %}
+{% endif %}
+{% endblock %}

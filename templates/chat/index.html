@@ -1,0 +1,59 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, empty %}
+{% block title %}Messages{% endblock %}
+{% block crumb %}messages{% if current %}/{{ partner.full_name.split()[0]|lower }}{% endif %}{% endblock %}
+{% block content %}
+<div class="card chat {{ 'has-thread' if current }}">
+  <aside class="chat-list">
+    <div class="card-head"><h2>Messages</h2><span class="label no-mark">{{ conversations|length }} chats</span></div>
+    <div class="items">
+      {% for c in conversations %}
+      <a class="convo {{ 'active' if current and c.request_id == current.request_id }} {{ 'unread' if c.unread }}" href="{{ url_for('chat.thread', request_id=c.request_id) }}">
+        {{ avatar(c.partner_name, c.partner_image, '', c.partner_id) }}
+        <div class="body">
+          <div class="line1"><strong>{{ c.partner_name }}</strong><time>{{ c.last_at|ago if c.last_at }}</time></div>
+          <div class="skill">{{ c.my_role }} · {{ c.skill_label }}</div>
+          <div class="preview"><span>{% if c.last_sender == g.user.user_id %}You: {% endif %}{{ c.last_text or 'No messages yet. Say hello!' }}</span>{% if c.unread %}<span class="badge" style="flex:none">{{ c.unread }}</span>{% endif %}</div>
+        </div>
+      </a>
+      {% else %}
+      <div style="padding:18px">{{ empty('chat', 'No chats yet', 'A private chat opens automatically when a learning request is accepted.', url_for('requests.index'), 'See requests', True) }}</div>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="thread" {% if current %}data-thread data-send="{{ url_for('chat.send', request_id=current.request_id) }}" data-poll="{{ url_for('chat.poll', request_id=current.request_id) }}" data-last="{{ messages[-1].message_id if messages else 0 }}" data-last-date="{{ messages[-1].sent_at|dt('date') if messages }}"{% endif %}>
+    {% if current %}
+    <header class="thread-head">
+      <a class="btn btn-ghost btn-icon btn-sm back-link" href="{{ url_for('chat.index', list=1) }}" aria-label="Back to conversations">{{ icon('arrow-left') }}</a>
+      <a href="{{ url_for('skills.profile', user_id=partner.user_id) }}">{{ avatar(partner.full_name, partner.profile_image, '', partner.user_id) }}</a>
+      <div class="who">
+        <strong>{{ partner.full_name }}</strong>
+        <span>You're {{ my_role }} <b>{{ current.skill_label }}</b> · {{ partner.department }}</span>
+      </div>
+      <a class="btn btn-sm" href="{{ url_for('sessions.index', request_id=current.request_id) }}#schedule">{{ icon('calendar', 'i-sm') }} <span class="hide-sm">Schedule</span></a>
+    </header>
+    {% if upcoming %}
+    <div class="thread-banner">{{ icon('calendar', 'i-sm') }} Next: <b>{{ upcoming[0].topic }}</b> · {{ upcoming[0].scheduled_at|dt }}<a href="{{ url_for('sessions.index') }}">View</a></div>
+    {% endif %}
+    <div class="messages" aria-live="polite">
+      {% set ns = namespace(day='') %}
+      {% for m in messages %}
+        {% set day = m.sent_at|dt('date') %}
+        {% if day != ns.day %}<div class="day-sep">{{ day }}</div>{% set ns.day = day %}{% endif %}
+        <div class="bubble {{ 'me' if m.sender_id == g.user.user_id else 'them' }}">{{ m.message_text }}<span class="t">{{ m.sent_at|dt('time') }}</span></div>
+      {% else %}
+        <div class="chat-empty chat-empty-msg">{{ empty('chat', 'Start the conversation', 'Introduce yourself and agree on a time for your first session.', None, None, True) }}</div>
+      {% endfor %}
+    </div>
+    <form class="composer" method="post" action="{{ url_for('chat.send', request_id=current.request_id) }}" data-async>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <textarea name="message" rows="1" maxlength="2000" placeholder="Write a message…  (Enter to send, Shift+Enter for a new line)" aria-label="Message" required></textarea>
+      <button class="btn btn-brand" type="submit" aria-label="Send">{{ icon('send') }}</button>
+    </form>
+    {% else %}
+    <div class="chat-empty">{{ empty('chat', 'Select a conversation', 'Pick a chat on the left to continue where you left off.', None, None, True) }}</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

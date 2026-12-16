@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, field_error %}
+{% block title %}Create your account{% endblock %}
+{% block body %}
+<div class="auth">
+  {% set side_label = "register.frame" %}
+  {% set side_title = "Your skills are worth something. Trade them." %}
+  {% set side_text = "Create a profile, list what you can teach and what you want to learn, and we'll find students who fit." %}
+  {% include "auth/_side.html" %}
+  <main class="auth-main">
+    <div class="auth-card">
+      <span class="label">auth / register</span>
+      <h1 style="margin-top:12px">Create your account</h1>
+      <p class="sub">Free for students. Takes about two minutes.</p>
+
+      <form method="post" novalidate>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="field {{ 'has-error' if errors.full_name }}">
+          <label for="full_name">Full name</label>
+          <input class="input" id="full_name" name="full_name" value="{{ form.full_name }}" maxlength="100" autocomplete="name" required autofocus>
+          {{ field_error(errors, 'full_name') }}
+        </div>
+        <div class="field {{ 'has-error' if errors.email }}">
+          <label for="email">College email</label>
+          <input class="input" id="email" name="email" type="email" value="{{ form.email }}" maxlength="150" autocomplete="email" required>
+          {{ field_error(errors, 'email') }}
+        </div>
+        <div class="form-row" style="margin-top:16px">
+          <div class="field {{ 'has-error' if errors.college }}">
+            <label for="college">College</label>
+            <input class="input" id="college" name="college" value="{{ form.college }}" maxlength="150" required>
+            {{ field_error(errors, 'college') }}
+          </div>
+          <div class="field {{ 'has-error' if errors.department }}">
+            <label for="department">Department / course</label>
+            <input class="input" id="department" name="department" value="{{ form.department }}" maxlength="100" list="dept-list" required>
+            <datalist id="dept-list">{% for d in departments %}<option value="{{ d }}">{% endfor %}</datalist>
+            {{ field_error(errors, 'department') }}
+          </div>
+        </div>
+        <div class="field {{ 'has-error' if errors.password }}">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="new-password" data-strength="#pw-meter" required>
+          <div class="pw-meter"><span id="pw-meter"></span></div>
+          {% if errors.password %}{{ field_error(errors, 'password') }}{% else %}<span class="hint">At least 8 characters, with a letter and a number.</span>{% endif %}
+        </div>
+        <div class="field {{ 'has-error' if errors.confirm_password }}">
+          <label for="confirm_password">Confirm password</label>
+          <input class="input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+          {{ field_error(errors, 'confirm_password') }}
+        </div>
+        <button class="btn btn-brand btn-block" type="submit" style="margin-top:22px;height:46px">Create account {{ icon('arrow-right', 'i-sm') }}</button>
+      </form>
+      <p class="switch">Already have an account? <a class="link" href="{{ url_for('auth.login') }}">Log in</a></p>
+    </div>
+  </main>
+</div>
+{% endblock %}

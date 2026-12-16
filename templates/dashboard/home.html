@@ -1,0 +1,170 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, chip, pill, empty, score, date_block, rating_line %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}dashboard{% endblock %}
+{% block content %}
+{% set first = g.user.full_name.split()[0] %}
+<div class="page-head">
+  <div>
+    <span class="label">{{ now.strftime('%A, %d %B') }}</span>
+    <h1>{% if now.hour < 12 %}Good morning{% elif now.hour < 17 %}Good afternoon{% else %}Good evening{% endif %}, {{ first }}.</h1>
+    <p>
+      {% if req_counts.incoming_pending %}You have <b>{{ req_counts.incoming_pending }}</b> request{{ 's' if req_counts.incoming_pending != 1 }} waiting for an answer{% if upcoming %} and your next session is {{ upcoming[0].scheduled_at|ago }}{% endif %}.
+      {% elif upcoming %}Your next session is {{ upcoming[0].scheduled_at|ago }}.
+      {% else %}Here's what's happening across your exchanges.{% endif %}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-sm" href="{{ url_for('skills.explore') }}">{{ icon('compass', 'i-sm') }} Explore</a>
+    <a class="btn btn-sm btn-ink" href="{{ url_for('skills.matches') }}">{{ icon('target', 'i-sm') }} View matches</a>
+  </div>
+</div>
+
+<section class="stats">
+  <div class="card stat accent">
+    <div class="k">Active exchanges {{ icon('exchange') }}</div>
+    <div class="v">{{ req_counts.active }}</div>
+    <div class="s"><a href="{{ url_for('chat.index') }}">{{ unread }} unread message{{ 's' if unread != 1 }}</a></div>
+  </div>
+  <div class="card stat">
+    <div class="k">Pending requests {{ icon('inbox') }}</div>
+    <div class="v">{{ req_counts.incoming_pending }}<small>in</small> {{ req_counts.outgoing_pending }}<small>out</small></div>
+    <div class="s"><a href="{{ url_for('requests.index') }}">Review requests</a></div>
+  </div>
+  <div class="card stat">
+    <div class="k">Sessions done {{ icon('check') }}</div>
+    <div class="v">{{ stats.completed }}</div>
+    <div class="s">{{ stats.taught }} taught · {{ stats.learned }} learned · {{ (stats.minutes / 60)|round(1) }} h</div>
+  </div>
+  <div class="card stat">
+    <div class="k">Your rating {{ icon('star') }}</div>
+    <div class="v">{% if g.user.review_count %}{{ '%.1f'|format(g.user.avg_rating|float) }}<small>/ 5</small>{% else %}—{% endif %}</div>
+    <div class="s">{% if g.user.review_count %}from {{ g.user.review_count }} review{{ 's' if g.user.review_count != 1 }}{% else %}No reviews yet{% endif %}</div>
+  </div>
+</section>
+
+{% if awaiting %}
+<div class="alert alert-warn" style="margin-bottom:20px">
+  {{ icon('hourglass') }}
+  <span style="flex:1">{{ awaiting|length }} past session{{ 's' if awaiting|length != 1 }} still need{{ 's' if awaiting|length == 1 }} to be marked as completed.</span>
+  <a class="link" href="{{ url_for('sessions.index', tab='awaiting') }}">Review now</a>
+</div>
+{% endif %}
+
+<div class="grid-main">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Top matches for you</h2><span class="muted" style="font-size:13px">{{ match_total }} matches · {{ mutual_total }} mutual</span></div>
+        <a class="btn btn-xs" href="{{ url_for('skills.matches') }}">See all {{ icon('arrow-right', 'i-sm') }}</a>
+      </div>
+      {% if matches %}
+      <div class="list">
+        {% for m in matches %}
+        <a class="list-item" href="{{ url_for('skills.profile', user_id=m.user_id) }}">
+          {{ avatar(m.full_name, m.profile_image, '', m.user_id) }}
+          <div class="body">
+            <div class="row" style="gap:8px"><span class="title">{{ m.full_name }}</span>{% if m.mutual %}<span class="pill pill-mutual">mutual</span>{% endif %}</div>
+            <div class="chips" style="margin-top:6px">
+              {% for s in m.teaches_me[:2] %}{{ chip(s, 'teach') }}{% endfor %}
+              {% for s in m.learns_mine[:1] %}{{ chip(s, 'learn') }}{% endfor %}
+            </div>
+          </div>
+          {{ score(m.score, True) }}
+        </a>
+        {% endfor %}
+      </div>
+      {% elif not mine.learn %}
+      <div class="card-body">{{ empty('target', 'Tell us what you want to learn', 'Add at least one skill you want to learn and we will find students who can teach it.', url_for('skills.edit_profile', tab='skills'), 'Add skills', True) }}</div>
+      {% else %}
+      <div class="card-body">{{ empty('users', 'No matches yet', 'Nobody teaches your learning goals yet. Try adding a few more skills, or browse everyone on Explore.', url_for('skills.explore'), 'Explore students', True) }}</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Upcoming sessions</h2>
+        <a class="btn btn-xs" href="{{ url_for('sessions.index') }}">All sessions {{ icon('arrow-right', 'i-sm') }}</a>
+      </div>
+      {% if upcoming %}
+      <div class="list">
+        {% for s in upcoming %}
+        <div class="list-item">
+          {{ date_block(s.scheduled_at, loop.first) }}
+          <div class="body">
+            <div class="title">{{ s.topic }}</div>
+            <div class="sub">{{ s.scheduled_at|dt('time') }} · {{ s.duration_minutes }} min · with {{ s.partner_name }} · {{ s.mode }}</div>
+          </div>
+          <span class="role {{ s.my_role }}">{{ s.my_role }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="card-body">{{ empty('calendar', 'Nothing scheduled', 'Once a request is accepted you can schedule a session from the Sessions page.', url_for('sessions.index'), 'Schedule a session', True) }}</div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    {% if profile_done < 4 %}
+    <section class="card card-pad">
+      <div class="row">
+        <div class="progress-ring" style="--p: {{ profile_done * 25 }}"><span>{{ profile_done * 25 }}%</span></div>
+        <div><h3 style="font-size:16px">Complete your profile</h3><p class="muted" style="font-size:13px">Complete profiles get more requests.</p></div>
+      </div>
+      <div class="checklist">
+        {% for label, done in profile_steps %}
+        <a class="{{ 'done' if done }}" href="{{ url_for('skills.edit_profile', tab='skills' if 'skill' in label else 'profile') }}"><span class="tick">{% if done %}{{ icon('check') }}{% endif %}</span>{{ label }}</a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head"><h3>Incoming requests</h3>{% if req_counts.incoming_pending %}<span class="badge">{{ req_counts.incoming_pending }}</span>{% endif %}</div>
+      {% if incoming %}
+      <div class="list">
+        {% for r in incoming %}
+        <a class="list-item" href="{{ url_for('requests.index') }}">
+          {{ avatar(r.sender_name, r.sender_image, 'sm', r.sender_id) }}
+          <div class="body"><div class="title" style="font-size:14px">{{ r.sender_name }}</div><div class="sub">wants to learn {{ r.skill_label }}</div></div>
+          <span class="aside">{{ r.created_at|ago }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="card-body">{{ empty('inbox', 'All caught up', 'No requests are waiting for you.', None, None, True) }}</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Recent messages</h3><a class="btn btn-xs" href="{{ url_for('chat.index') }}">Open</a></div>
+      {% if conversations %}
+      <div class="list">
+        {% for c in conversations %}
+        <a class="list-item" href="{{ url_for('chat.thread', request_id=c.request_id) }}">
+          {{ avatar(c.partner_name, c.partner_image, 'sm', c.partner_id) }}
+          <div class="body">
+            <div class="title" style="font-size:14px">{{ c.partner_name }} <span class="faint mono" style="font-size:10px">· {{ c.skill_label }}</span></div>
+            <div class="sub" {% if c.unread %}style="color:var(--ink);font-weight:600"{% endif %}>{{ c.last_text or 'Say hello 👋' }}</div>
+          </div>
+          {% if c.unread %}<span class="badge">{{ c.unread }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="card-body">{{ empty('chat', 'No conversations', 'Chats open when a learning request is accepted.', None, None, True) }}</div>
+      {% endif %}
+    </section>
+
+    {% if pending_reviews %}
+    <section class="card card-pad">
+      <span class="label brand">reviews.todo</span>
+      <h3 style="font-size:16px;margin-top:10px">{{ pending_reviews|length }} session{{ 's' if pending_reviews|length != 1 }} to review</h3>
+      <p class="muted" style="font-size:13px;margin-top:4px">Your feedback helps other students choose who to learn from.</p>
+      <a class="btn btn-sm btn-ink" style="margin-top:14px" href="{{ url_for('reviews.new', session_id=pending_reviews[0].session_id) }}">Review {{ pending_reviews[0].partner_name.split()[0] }}</a>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

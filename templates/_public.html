@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="site-head">
+  <div class="wrap">
+    <a class="brandmark" href="{{ url_for('dashboard.index') }}">
+      <span class="mark">{{ icon('exchange') }}</span>skillswap
+    </a>
+    <nav class="site-nav">
+      <a href="{{ url_for('dashboard.index') }}#how">How it works</a>
+      <a href="{{ url_for('dashboard.index') }}#skills">Skills</a>
+      <a href="{{ url_for('dashboard.index') }}#product">Product</a>
+    </nav>
+    <span class="spacer"></span>
+    <span class="live" data-clock>LIVE</span>
+    <div class="head-actions">
+      {% if g.user %}
+      <a class="btn btn-ink btn-sm" href="{{ url_for('dashboard.home') }}">Open dashboard {{ icon('arrow-right', 'i-sm') }}</a>
+      {% else %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">Log in</a>
+      <a class="btn btn-ink btn-sm" href="{{ url_for('auth.register') }}">Join free</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+{% block public %}{% endblock %}
+<footer class="site-foot">
+  <div class="wrap">
+    <span class="brandmark" style="font-size:16px"><span class="mark" style="width:24px;height:24px">{{ icon('exchange', 'i-sm') }}</span>skillswap</span>
+    <span class="mono" style="font-size:11px">footer.frame — peer learning, no fees · {{ now.year }}</span>
+  </div>
+</footer>
+{% endblock %}

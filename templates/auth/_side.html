@@ -1,0 +1,13 @@
+{% from "_macros.html" import icon, avatar %}
+<aside class="auth-side canvas-bg">
+  <a class="brandmark" href="{{ url_for('dashboard.index') }}"><span class="mark">{{ icon('exchange') }}</span>skillswap</a>
+  <div class="quote">
+    <span class="label brand">{{ side_label }}</span>
+    <h2>{{ side_title }}</h2>
+    <p>{{ side_text }}</p>
+  </div>
+  <div class="row" style="gap:10px">
+    {% for n in ['Diya Sharma', 'Rohan Iyer', 'Meera Nair', 'Arjun Reddy', 'Kabir Singh'] %}{{ avatar(n, None, 'sm') }}{% endfor %}
+    <span class="muted" style="font-size:13px">Students from 4 colleges are swapping skills</span>
+  </div>
+</aside>

@@ -1,0 +1,37 @@
+{% from "_macros.html" import icon, avatar, chip, rating_line, score %}
+{# expects: p (student row with skills), optional m (match data) #}
+<article class="card card-hover person-card">
+  <div class="top">
+    {{ avatar(p.full_name, p.profile_image, 'lg', p.user_id) }}
+    <div class="who">
+      <div class="row" style="gap:8px;flex-wrap:wrap"><h3>{{ p.full_name }}</h3>{% if p.mutual %}<span class="pill pill-mutual">mutual</span>{% endif %}</div>
+      <div class="meta">{{ p.department }} · {{ p.college }}</div>
+      <div style="margin-top:6px">{{ rating_line(p.avg_rating, p.review_count) }}</div>
+    </div>
+    {% if p.score is defined %}{{ score(p.score) }}{% endif %}
+  </div>
+  {% if p.bio %}<p class="bio">{{ p.bio }}</p>{% endif %}
+
+  {% if p.teaches_me is defined %}
+    {% if p.teaches_me %}
+    <div class="section-mini"><span class="mono">can teach you</span>
+      <div class="chips">{% for s in p.teaches_me %}{{ chip(s, 'teach', True) }}{% endfor %}</div></div>
+    {% endif %}
+    {% if p.learns_mine %}
+    <div class="section-mini"><span class="mono">wants to learn from you</span>
+      <div class="chips">{% for s in p.learns_mine %}{{ chip(s, 'learn', True) }}{% endfor %}</div></div>
+    {% endif %}
+  {% else %}
+    <div class="section-mini"><span class="mono">teaches</span>
+      <div class="chips">{% for s in p.skills.teach %}{{ chip(s, 'teach', filters is defined and filters.skill == s.skill_name) }}{% else %}<span class="faint" style="font-size:13px">No teaching skills listed</span>{% endfor %}</div></div>
+    {% if p.skills.learn %}
+    <div class="section-mini"><span class="mono">wants to learn</span>
+      <div class="chips">{% for s in p.skills.learn %}{{ chip(s, 'learn') }}{% endfor %}</div></div>
+    {% endif %}
+  {% endif %}
+
+  <div class="foot">
+    <span class="faint mono" style="font-size:11px">{{ p.skills.teach|length }} teach · {{ p.skills.learn|length }} learn</span>
+    <a class="btn btn-sm btn-ink" href="{{ url_for('skills.profile', user_id=p.user_id) }}">View profile {{ icon('arrow-right', 'i-sm') }}</a>
+  </div>
+</article>

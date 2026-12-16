@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body_class %}canvas-bg{% endblock %}
+{% block body %}
+<div class="error-page">
+  <div class="card">
+    <span class="label brand">error.{{ code }}</span>
+    <div class="code" style="margin-top:14px">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <div class="row">
+      <a class="btn" href="javascript:history.back()">{{ icon('arrow-left', 'i-sm') }} Go back</a>
+      <a class="btn btn-ink" href="{{ url_for('dashboard.home') if g.user else url_for('dashboard.index') }}">{{ 'Dashboard' if g.user else 'Home' }}</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar %}
+{% block body %}
+{% set ep = request.endpoint or '' %}
+<div class="app">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brandmark" href="{{ url_for('dashboard.home') }}">
+      <span class="mark">{{ icon('exchange') }}</span>skillswap
+    </a>
+
+    <nav class="nav-group">
+      <a class="nav-link {{ 'active' if ep == 'dashboard.home' }}" href="{{ url_for('dashboard.home') }}">{{ icon('home') }} Dashboard</a>
+      <a class="nav-link {{ 'active' if ep == 'skills.explore' }}" href="{{ url_for('skills.explore') }}">{{ icon('compass') }} Explore</a>
+      <a class="nav-link {{ 'active' if ep == 'skills.matches' }}" href="{{ url_for('skills.matches') }}">{{ icon('target') }} Matches</a>
+    </nav>
+
+    <div class="nav-title">Exchange</div>
+    <nav class="nav-group">
+      <a class="nav-link {{ 'active' if ep.startswith('requests.') }}" href="{{ url_for('requests.index') }}">{{ icon('inbox') }} Requests
+        {% if nav_counts.requests %}<span class="badge">{{ nav_counts.requests }}</span>{% endif %}</a>
+      <a class="nav-link {{ 'active' if ep.startswith('chat.') }}" href="{{ url_for('chat.index') }}">{{ icon('chat') }} Messages
+        <span class="badge" data-badge="messages" {{ 'hidden' if not nav_counts.messages }}>{{ nav_counts.messages }}</span></a>
+      <a class="nav-link {{ 'active' if ep.startswith('sessions.') }}" href="{{ url_for('sessions.index') }}">{{ icon('calendar') }} Sessions</a>
+      <a class="nav-link {{ 'active' if ep.startswith('reviews.') }}" href="{{ url_for('reviews.index') }}">{{ icon('star') }} Reviews</a>
+    </nav>
+
+    <div class="nav-title">You</div>
+    <nav class="nav-group">
+      <a class="nav-link {{ 'active' if ep == 'skills.profile' and request.view_args.user_id == g.user.user_id }}" href="{{ url_for('skills.profile', user_id=g.user.user_id) }}">{{ icon('user') }} My profile</a>
+      <a class="nav-link {{ 'active' if ep == 'skills.edit_profile' }}" href="{{ url_for('skills.edit_profile') }}">{{ icon('settings') }} Edit profile</a>
+    </nav>
+
+    <div class="grow"></div>
+    <div class="me-card">
+      {{ avatar(g.user.full_name, g.user.profile_image, 'sm', g.user.user_id) }}
+      <div class="who"><strong>{{ g.user.full_name }}</strong><span>{{ g.user.department }}</span></div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-icon btn-sm" type="submit" title="Log out" aria-label="Log out">{{ icon('logout') }}</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon menu-btn" type="button" data-nav-toggle aria-label="Open menu">{{ icon('menu') }}</button>
+      <span class="crumb">~/<b>{% block crumb %}{% endblock %}</b></span>
+      <form class="search input-icon" action="{{ url_for('skills.explore') }}" method="get" role="search">
+        {{ icon('search') }}
+        <input class="input" type="search" name="q" placeholder="Search students or skills" value="{{ request.args.get('q', '') if ep == 'skills.explore' }}" aria-label="Search students or skills">
+      </form>
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

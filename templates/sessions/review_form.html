@@ -1,0 +1,45 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, field_error %}
+{% block title %}Review {{ sess.partner_name }}{% endblock %}
+{% block crumb %}reviews/new{% endblock %}
+{% block content %}
+<div style="max-width:620px;margin:0 auto">
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('reviews.index', tab='pending') }}" style="margin-bottom:14px">{{ icon('arrow-left', 'i-sm') }} Back</a>
+  <section class="card">
+    <div class="card-body" style="padding:28px">
+      <span class="label brand">review.new</span>
+      <div class="row" style="margin-top:18px">
+        {{ avatar(sess.partner_name, sess.partner_image, 'lg', sess.partner_id) }}
+        <div>
+          <h1 style="font-size:24px">How was your session with {{ sess.partner_name.split()[0] }}?</h1>
+          <p class="muted" style="font-size:14px;margin-top:4px">{{ sess.topic }} · {{ sess.skill_label }} · {{ sess.scheduled_at|dt('date') }} · you were {{ sess.my_role }}</p>
+        </div>
+      </div>
+
+      <form method="post" style="margin-top:26px" novalidate>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="field {{ 'has-error' if errors.rating }}">
+          <span class="field-label">Rating</span>
+          <div class="star-input" role="radiogroup" aria-label="Rating">
+            {% for i in range(5, 0, -1) %}
+            <input type="radio" name="rating" id="r{{ i }}" value="{{ i }}" {{ 'checked' if rating == i }}>
+            <label for="r{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}"><svg class="i"><use href="#i-star"/></svg><span class="sr-only">{{ i }} stars</span></label>
+            {% endfor %}
+          </div>
+          {{ field_error(errors, 'rating') }}
+        </div>
+        <div class="field {{ 'has-error' if errors.feedback }}" style="margin-top:20px">
+          <label for="feedback">Written feedback <span class="faint" style="font-weight:400">(optional)</span></label>
+          <textarea class="textarea" id="feedback" name="feedback" maxlength="800" data-count="fb-count" placeholder="What went well? What could be better next time?">{{ feedback }}</textarea>
+          <span class="counter" id="fb-count"></span>
+          {{ field_error(errors, 'feedback') }}
+        </div>
+        <div class="row" style="justify-content:flex-end;margin-top:22px">
+          <a class="btn" href="{{ url_for('reviews.index', tab='pending') }}">Later</a>
+          <button class="btn btn-brand" type="submit">Post review</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

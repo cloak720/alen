@@ -1,0 +1,169 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, chip, empty, field_error, level_dots %}
+{% block title %}Edit profile{% endblock %}
+{% block crumb %}settings/{{ tab }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="label">settings.frame</span>
+    <h1>Edit profile</h1>
+    <p>Keep your skills up to date so the right students find you.</p>
+  </div>
+  <a class="btn btn-sm" href="{{ url_for('skills.profile', user_id=g.user.user_id) }}">{{ icon('user', 'i-sm') }} View public profile</a>
+</div>
+
+<div class="settings">
+  <nav class="settings-nav">
+    <a class="{{ 'active' if tab == 'profile' }}" href="{{ url_for('skills.edit_profile', tab='profile') }}">{{ icon('user') }} Profile</a>
+    <a class="{{ 'active' if tab == 'skills' }}" href="{{ url_for('skills.edit_profile', tab='skills') }}">{{ icon('layers') }} Skills</a>
+    <a class="{{ 'active' if tab == 'security' }}" href="{{ url_for('skills.edit_profile', tab='security') }}">{{ icon('lock') }} Password</a>
+  </nav>
+
+  <div class="stack">
+  {% if tab == 'profile' %}
+    <section class="card card-pad">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="profile">
+        <div class="photo-row">
+          <span id="avatar-preview">{{ avatar(g.user.full_name, g.user.profile_image, '', g.user.user_id) }}</span>
+          <div>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <label class="btn btn-sm file-btn">{{ icon('camera', 'i-sm') }} {{ 'Change photo' if g.user.profile_image else 'Upload photo' }}
+                <input type="file" name="profile_image" accept=".png,.jpg,.jpeg,.webp" data-preview="#avatar-preview">
+              </label>
+              {% if g.user.profile_image %}
+              <button class="btn btn-sm btn-ghost btn-danger" type="submit" name="remove_photo" value="1" formnovalidate>Remove</button>
+              {% endif %}
+            </div>
+            <p class="faint" style="font-size:12.5px;margin-top:8px" data-file-name>PNG, JPG or WEBP, up to 2 MB.</p>
+            {% if errors.profile_image %}<p class="err" style="color:var(--red);font-size:12.5px">{{ errors.profile_image }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field {{ 'has-error' if errors.full_name }}">
+            <label for="full_name">Full name</label>
+            <input class="input" id="full_name" name="full_name" value="{{ form.full_name }}" maxlength="100" required>
+            {{ field_error(errors, 'full_name') }}
+          </div>
+          <div class="field {{ 'has-error' if errors.email }}">
+            <label for="email">Email</label>
+            <input class="input" id="email" name="email" type="email" value="{{ form.email }}" maxlength="150" required>
+            {{ field_error(errors, 'email') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:16px">
+          <div class="field {{ 'has-error' if errors.college }}">
+            <label for="college">College</label>
+            <input class="input" id="college" name="college" value="{{ form.college }}" maxlength="150" required>
+            {{ field_error(errors, 'college') }}
+          </div>
+          <div class="field {{ 'has-error' if errors.department }}">
+            <label for="department">Department</label>
+            <input class="input" id="department" name="department" value="{{ form.department }}" maxlength="100" list="dept-list" required>
+            <datalist id="dept-list">{% for d in departments %}<option value="{{ d }}">{% endfor %}</datalist>
+            {{ field_error(errors, 'department') }}
+          </div>
+        </div>
+        <div class="field" style="margin-top:16px">
+          <label for="bio">Short bio</label>
+          <textarea class="textarea" id="bio" name="bio" maxlength="500" data-count="bio-count" placeholder="What are you studying, what are you good at, and what are you curious about?">{{ form.bio or '' }}</textarea>
+          <span class="counter" id="bio-count"></span>
+        </div>
+        <div class="row" style="justify-content:flex-end;margin-top:20px">
+          <button class="btn btn-ink" type="submit">Save changes</button>
+        </div>
+      </form>
+    </section>
+
+  {% elif tab == 'skills' %}
+    <section class="card card-pad">
+      <span class="label brand">skills.add</span>
+      <h3 style="font-size:17px;margin:10px 0 16px">Add a skill</h3>
+      <form method="post" class="add-skill">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add_skill">
+        <div class="field grow-2">
+          <label for="skill_name">Skill</label>
+          <input class="input" id="skill_name" name="skill_name" list="skill-list" maxlength="60" placeholder="e.g. Python, Figma, Public Speaking" required>
+          <datalist id="skill-list">{% for s in skill_names %}<option value="{{ s }}">{% endfor %}</datalist>
+        </div>
+        <div class="field" style="margin-top:0">
+          <span class="field-label">I want to</span>
+          <div class="seg">
+            <input type="radio" name="skill_type" id="t-teach" value="TEACH" checked><label for="t-teach">Teach</label>
+            <input type="radio" name="skill_type" id="t-learn" value="LEARN"><label for="t-learn">Learn</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:0">
+          <label for="proficiency_level">My level</label>
+          <select class="select" id="proficiency_level" name="proficiency_level">
+            {% for l in levels %}<option {{ 'selected' if l == 'Intermediate' }}>{{ l }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-brand" type="submit" style="height:44px">{{ icon('plus', 'i-sm') }} Add</button>
+      </form>
+      <p class="faint" style="font-size:12.5px;margin-top:12px">Pick an existing name from the suggestions when you can, so matching connects you with the right students.</p>
+    </section>
+
+    {% for kind, title, rows in [('teach', 'Skills I teach', skills.teach), ('learn', 'Skills I want to learn', skills.learn)] %}
+    <section class="card">
+      <div class="card-head"><h3>{{ title }}</h3><span class="chip chip-{{ kind }}">{{ rows|length }}</span></div>
+      {% if rows %}
+      {% for s in rows %}
+      <div class="skill-edit">
+        <span class="name">{{ s.skill_name }}</span>
+        {{ level_dots(s.proficiency_level, kind) }}
+        <form method="post">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="update_skill">
+          <input type="hidden" name="skill_id" value="{{ s.skill_id }}">
+          <select class="select" name="proficiency_level" aria-label="Level for {{ s.skill_name }}" onchange="this.form.requestSubmit()">
+            {% for l in levels %}<option {{ 'selected' if l == s.proficiency_level }}>{{ l }}</option>{% endfor %}
+          </select>
+        </form>
+        <form method="post" data-confirm="Remove {{ s.skill_name }} from your profile?">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="delete_skill">
+          <input type="hidden" name="skill_id" value="{{ s.skill_id }}">
+          <button class="btn btn-ghost btn-icon btn-sm btn-danger" type="submit" aria-label="Remove {{ s.skill_name }}">{{ icon('trash', 'i-sm') }}</button>
+        </form>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="card-body">{{ empty('layers', 'Nothing here yet', 'Use the form above to add your first one.' if kind == 'teach' else 'What do you want to get better at this semester?', None, None, True) }}</div>
+      {% endif %}
+    </section>
+    {% endfor %}
+
+  {% else %}
+    <section class="card card-pad">
+      <span class="label">security</span>
+      <h3 style="font-size:17px;margin:10px 0 18px">Change password</h3>
+      <form method="post" novalidate style="max-width:420px">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="password">
+        <div class="field {{ 'has-error' if errors.current_password }}">
+          <label for="current_password">Current password</label>
+          <input class="input" id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+          {{ field_error(errors, 'current_password') }}
+        </div>
+        <div class="field {{ 'has-error' if errors.new_password }}">
+          <label for="new_password">New password</label>
+          <input class="input" id="new_password" name="new_password" type="password" autocomplete="new-password" data-strength="#pw-meter" required>
+          <div class="pw-meter"><span id="pw-meter"></span></div>
+          {% if errors.new_password %}{{ field_error(errors, 'new_password') }}{% else %}<span class="hint">At least 8 characters, with a letter and a number.</span>{% endif %}
+        </div>
+        <div class="field {{ 'has-error' if errors.confirm_password }}">
+          <label for="confirm_password">Confirm new password</label>
+          <input class="input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+          {{ field_error(errors, 'confirm_password') }}
+        </div>
+        <button class="btn btn-ink" type="submit" style="margin-top:20px">Update password</button>
+      </form>
+    </section>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

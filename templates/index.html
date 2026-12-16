@@ -1,0 +1,203 @@
+{% extends "_public.html" %}
+{% from "_macros.html" import icon, avatar %}
+{% block title %}Teach what you know, learn what you don't{% endblock %}
+{% block body_class %}canvas-bg{% endblock %}
+
+{% block public %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="label brand">hero.frame — peer learning for students</span>
+      <h1 style="margin-top:22px">Teach what you know.<br>Learn what you <span class="swap-word">don't.</span></h1>
+      <p class="lead">SkillSwap pairs you with students on your campus who want what you can teach, and can teach what you want to learn. No fees, no tutors for hire. Just a fair trade of knowledge.</p>
+      <div class="hero-cta">
+        {% if g.user %}
+        <a class="btn btn-brand" href="{{ url_for('skills.matches') }}">See your matches {{ icon('arrow-right', 'i-sm') }}</a>
+        <a class="btn" href="{{ url_for('skills.explore') }}">Explore students</a>
+        {% else %}
+        <a class="btn btn-brand" href="{{ url_for('auth.register') }}">Create your profile {{ icon('arrow-right', 'i-sm') }}</a>
+        <a class="btn" href="{{ url_for('auth.login') }}">I already have an account</a>
+        {% endif %}
+      </div>
+      <div class="hero-note">
+        <span class="avatars">
+          {% for n in ['Diya Sharma', 'Rohan Iyer', 'Meera Nair', 'Arjun Reddy'] %}{{ avatar(n, None, 'xs') }}{% endfor %}
+        </span>
+        <span>{{ stats.students }} students already trading {{ stats.skills }} skills</span>
+      </div>
+    </div>
+
+    <div class="exchange">
+      <div class="sel">
+        <span class="h tl"></span><span class="h tr"></span><span class="h bl"></span><span class="h br"></span>
+        <span class="sel-tag">exchange.fig</span>
+        <div class="ex-board">
+          <div class="ex-head">
+            <span class="label">match found</span>
+            <span class="pill pill-mutual">mutual</span>
+          </div>
+
+          <div class="ex-person">
+            {{ avatar('Aarav Menon', None, '', 1) }}
+            <div class="who"><strong>Aarav</strong><span>MCA · knows Python</span></div>
+            <span class="chip chip-teach">Python</span>
+          </div>
+
+          <div class="ex-row">
+            <div class="side">
+              <span class="mono">TEACHES</span>
+              <span class="chip chip-teach">Python <span class="lvl">Adv</span></span>
+            </div>
+            <div class="ex-swap">{{ icon('exchange', 'i-lg') }}</div>
+            <div class="side" style="justify-items:end">
+              <span class="mono">TEACHES</span>
+              <span class="chip chip-learn">UI/UX Design <span class="lvl">Exp</span></span>
+            </div>
+          </div>
+
+          <div class="ex-person">
+            {{ avatar('Diya Sharma', None, '', 2) }}
+            <div class="who"><strong>Diya</strong><span>Design · knows UI/UX</span></div>
+            <span class="chip chip-learn">UI/UX</span>
+          </div>
+
+          <div class="ex-meter">
+            <span class="mono faint" style="font-size:11px">MATCH</span>
+            <div class="bar"><span></span></div>
+            <strong>92%</strong>
+          </div>
+        </div>
+      </div>
+      <div class="cursor c1">
+        <svg viewBox="0 0 24 24"><path d="M4 3l16 7-7 2-2 7z" fill="#F0531C" stroke="#fff" stroke-width="1.5"/></svg>
+        <span>Aarav</span>
+      </div>
+      <div class="cursor c2">
+        <svg viewBox="0 0 24 24"><path d="M4 3l16 7-7 2-2 7z" fill="#0D99FF" stroke="#fff" stroke-width="1.5"/></svg>
+        <span>Diya</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="strip">
+  <div class="wrap">
+    <div class="cell"><div class="num">{{ stats.students }}<em>+</em></div><div class="cap">students with a profile</div></div>
+    <div class="cell"><div class="num">{{ stats.skills }}</div><div class="cap">different skills listed</div></div>
+    <div class="cell"><div class="num">{{ stats.sessions }}</div><div class="cap">learning sessions completed</div></div>
+    <div class="cell"><div class="num">{{ stats.rating or '—' }}<em>★</em></div><div class="cap">average session rating</div></div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="label">process.txt</span>
+        <h2>From "I wish I knew this" to a booked session in four steps.</h2>
+      </div>
+      <p>Everything happens inside SkillSwap: matching, requests, chat, scheduling and reviews.</p>
+    </div>
+    <div class="steps">
+      <article class="card step reveal">
+        <span class="num">01 / LIST</span>
+        <div class="step-icon">{{ icon('layers') }}</div>
+        <h3>List your skills</h3>
+        <p>Add what you can teach and what you want to learn, with an honest level for each.</p>
+      </article>
+      <article class="card step reveal">
+        <span class="num">02 / MATCH</span>
+        <div class="step-icon">{{ icon('target') }}</div>
+        <h3>Get matched</h3>
+        <p>We score every student by how well their skills fit yours, and surface mutual swaps first.</p>
+      </article>
+      <article class="card step reveal">
+        <span class="num">03 / REQUEST</span>
+        <div class="step-icon">{{ icon('chat') }}</div>
+        <h3>Request and chat</h3>
+        <p>Send a request with a proposed time. Once accepted, a private chat opens between you.</p>
+      </article>
+      <article class="card step reveal">
+        <span class="num">04 / LEARN</span>
+        <div class="step-icon">{{ icon('star') }}</div>
+        <h3>Meet, learn, review</h3>
+        <p>Schedule sessions, mark them complete, and leave a rating that helps the next learner.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="statement">
+  <div class="wrap reveal">
+    <span class="label">statement.txt</span>
+    <h2>Every student is <s>just a learner</s> a teacher of something.</h2>
+    <span class="note-hand">↳ the person next to you in the library probably knows what you're stuck on</span>
+  </div>
+</section>
+
+<section class="section" id="skills" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="label">skills.db — live from the database</span>
+        <h2>What students are trading right now.</h2>
+      </div>
+      <p><b style="color:var(--brand)">teach</b> counts students offering the skill, <b style="color:var(--tool)">learn</b> counts students looking for it.</p>
+    </div>
+    {% if popular %}
+    <div class="skills-cloud">
+      {% for s in popular %}
+      <div class="card skill-tile reveal">
+        <strong>{{ s.skill_name }}</strong>
+        <span class="meta"><b>{{ s.teachers|int }} teach</b><i>{{ s.learners|int }} learn</i></span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty"><h3>No skills yet</h3><p>Be the first to list one.</p></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section" id="product" style="padding-top:0">
+  <div class="wrap">
+    <div class="feature-split">
+      <article class="card feature reveal">
+        <span class="label">matching.py</span>
+        <h3>Matches that work both ways</h3>
+        <p>Your match score blends three things: how many of your learning goals they cover, how much of what they want you can teach, and their teaching level.</p>
+        <ul>
+          <li>{{ icon('check') }} Mutual swaps are ranked first</li>
+          <li>{{ icon('check') }} Filter by skill, department and level</li>
+          <li>{{ icon('check') }} Ratings from real completed sessions</li>
+        </ul>
+      </article>
+      <article class="card feature dark reveal">
+        <span class="label">#exchange-chat</span>
+        <h3>Private chat, only after a yes</h3>
+        <p>Messaging opens only once a learning request is accepted, so your inbox stays free of spam.</p>
+        <div class="mini-chat">
+          <div class="b them">Bring screenshots of your dashboard on Thursday 👀</div>
+          <div class="b me">Will do. Library room 3 at 4?</div>
+          <div class="b them">Booked. See you there.</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="wrap">
+    <div class="cta-box reveal">
+      <div>
+        <span class="label" style="color:rgba(255,255,255,.5)">cta.frame</span>
+        <h2 style="margin-top:12px">What could you teach someone this week?</h2>
+        <p>Set up your profile in two minutes. It's free, and always will be.</p>
+      </div>
+      <a class="btn btn-brand" style="height:50px;padding:0 26px" href="{{ url_for('dashboard.home') if g.user else url_for('auth.register') }}">
+        {{ 'Go to dashboard' if g.user else 'Start swapping' }} {{ icon('arrow-right', 'i-sm') }}
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

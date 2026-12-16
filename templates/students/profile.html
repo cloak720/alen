@@ -1,0 +1,175 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, chip, empty, stars, rating_line, score, level_dots, pill %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block crumb %}students/{{ student.full_name.split()[0]|lower }}{% endblock %}
+{% block content %}
+<section class="card profile-hero" style="margin-bottom:20px">
+  <div class="profile-cover"><span class="label">profile.frame · member since {{ student.created_at|dt('date') }}</span></div>
+  <div class="profile-main">
+    {{ avatar(student.full_name, student.profile_image, 'xl', student.user_id) }}
+    <div class="who">
+      <div class="row" style="gap:10px;flex-wrap:wrap"><h1>{{ student.full_name }}</h1>{% if match and match.mutual %}<span class="pill pill-mutual">mutual match</span>{% endif %}</div>
+      <div class="meta">
+        <span>{{ icon('book', 'i-sm') }} {{ student.department }}</span>
+        <span>{{ icon('building', 'i-sm') }} {{ student.college }}</span>
+        <span>{{ rating_line(student.avg_rating, student.review_count) }}</span>
+      </div>
+    </div>
+    <div class="row" style="padding-bottom:6px">
+      {% if is_me %}
+      <a class="btn btn-ink" href="{{ url_for('skills.edit_profile') }}">{{ icon('edit', 'i-sm') }} Edit profile</a>
+      {% else %}
+      {% if match %}{{ score(match.score) }}{% endif %}
+      {% for a in active if a.status == 'ACCEPTED' %}{% if loop.first %}<a class="btn" href="{{ url_for('chat.thread', request_id=a.request_id) }}">{{ icon('chat', 'i-sm') }} Message</a>{% endif %}{% endfor %}
+      {% if skills.teach %}<button class="btn btn-brand" type="button" data-open="request-dialog">{{ icon('send', 'i-sm') }} Request to learn</button>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% if student.bio %}<p class="profile-bio">{{ student.bio }}</p>{% endif %}
+</section>
+
+{% if active %}
+<div class="alert alert-info" style="margin-bottom:20px">
+  {{ icon('info') }}
+  <span>
+  {% for a in active %}
+    {% if a.sender_id == g.user.user_id %}You asked to learn <b>{{ a.skill_label }}</b>{% else %}{{ student.full_name.split()[0] }} asked to learn <b>{{ a.skill_label }}</b> from you{% endif %}
+    — {{ a.status|lower }}{{ '; ' if not loop.last else '.' }}
+  {% endfor %}
+  <a class="link" href="{{ url_for('requests.index', box='incoming' if active[0].receiver_id == g.user.user_id else 'outgoing') }}">Manage requests</a>
+  </span>
+</div>
+{% endif %}
+
+<div class="grid-main">
+  <div class="stack">
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head"><h3>Can teach</h3><span class="chip chip-teach">{{ skills.teach|length }}</span></div>
+        {% if skills.teach %}
+        <div class="skill-list">
+          {% for s in skills.teach %}
+          <div class="skill-row">
+            <span class="name">{{ s.skill_name }}
+              {% if match and s in match.teaches_me %}<span class="faint mono" style="font-size:10px;margin-left:4px">★ YOU WANT THIS</span>{% endif %}</span>
+            {{ level_dots(s.proficiency_level) }}
+            <span class="level-text">{{ s.proficiency_level }}</span>
+            {% if not is_me %}
+              {% if s.skill_name in requested_labels %}
+              <span class="pill pill-pending" title="You already have an active request">sent</span>
+              {% else %}
+              <button class="btn btn-xs" type="button" data-open="request-dialog" data-skill="{{ s.skill_id }}">Request</button>
+              {% endif %}
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="card-body">{{ empty('layers', 'No teaching skills', 'This student has not listed anything to teach yet.', None, None, True) }}</div>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>Wants to learn</h3><span class="chip chip-learn">{{ skills.learn|length }}</span></div>
+        {% if skills.learn %}
+        <div class="skill-list">
+          {% for s in skills.learn %}
+          <div class="skill-row">
+            <span class="name">{{ s.skill_name }}
+              {% if match and s in match.learns_mine %}<span class="faint mono" style="font-size:10px;margin-left:4px">★ YOU TEACH THIS</span>{% endif %}</span>
+            {{ level_dots(s.proficiency_level, 'learn') }}
+            <span class="level-text">{{ s.proficiency_level }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="card-body">{{ empty('target', 'No learning goals', 'Nothing listed yet.', None, None, True) }}</div>
+        {% endif %}
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head"><h3>Reviews</h3><span class="muted" style="font-size:13px">{{ student.review_count }} total</span></div>
+      {% if reviews %}
+      {% for r in reviews %}
+      <div class="review">
+        <div class="head">
+          {{ avatar(r.reviewer_name, r.reviewer_image, 'sm', r.reviewer_id) }}
+          <div class="who"><b>{{ r.reviewer_name }}</b><span>{{ r.context }} {{ r.skill_label }} · {{ r.created_at|ago }}</span></div>
+          {{ stars(r.rating) }}
+        </div>
+        {% if r.feedback %}<p>{{ r.feedback }}</p>{% endif %}
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="card-body">{{ empty('star', 'No reviews yet', 'Reviews appear here after completed sessions.', None, None, True) }}</div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card card-pad">
+      <span class="label">rating.summary</span>
+      <div class="row" style="margin:14px 0 16px;align-items:flex-end">
+        <span class="big-rating">{{ '%.1f'|format(student.avg_rating|float) if student.review_count else '—' }}</span>
+        <div style="padding-bottom:6px">{{ stars(student.avg_rating|float) }}<div class="faint" style="font-size:12px">{{ student.review_count }} review{{ 's' if student.review_count != 1 }}</div></div>
+      </div>
+      <div class="dist">
+        {% for d in distribution %}
+        <div class="dist-row"><span>{{ d.stars }}★</span><div class="bar"><span style="width:{{ d.pct }}%"></span></div><span>{{ d.count }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if match %}
+    <section class="card card-pad">
+      <span class="label brand">why you match</span>
+      <div class="row" style="margin-top:14px">{{ score(match.score) }}<div style="font-size:13.5px" class="muted">
+        {% if match.mutual %}You can both teach each other something. A fair swap.{% elif match.teaches_me %}{{ student.full_name.split()[0] }} can teach what you want to learn.{% else %}{{ student.full_name.split()[0] }} wants to learn what you teach.{% endif %}
+      </div></div>
+      {% if match.teaches_me %}<p class="mono faint" style="font-size:10.5px;margin-top:16px">THEY TEACH YOU</p><div class="chips" style="margin-top:6px">{% for s in match.teaches_me %}{{ chip(s, 'teach') }}{% endfor %}</div>{% endif %}
+      {% if match.learns_mine %}<p class="mono faint" style="font-size:10.5px;margin-top:14px">YOU TEACH THEM</p><div class="chips" style="margin-top:6px">{% for s in match.learns_mine %}{{ chip(s, 'learn') }}{% endfor %}</div>{% endif %}
+    </section>
+    {% endif %}
+  </aside>
+</div>
+
+{% if not is_me and skills.teach %}
+<dialog class="sheet" id="request-dialog" aria-labelledby="req-title">
+  <form method="post" action="{{ url_for('requests.create', user_id=student.user_id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="sheet-head">
+      <div><span class="label brand">request.new</span><h2 id="req-title">Learn from {{ student.full_name.split()[0] }}</h2></div>
+      <button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">{{ icon('x') }}</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <span class="field-label">Which skill?</span>
+        <div class="radio-cards">
+          {% for s in skills.teach %}
+          {% set taken = s.skill_name in requested_labels %}
+          <div class="radio-card">
+            <input type="radio" name="skill_id" id="sk{{ s.skill_id }}" value="{{ s.skill_id }}" {{ 'disabled' if taken }} {{ 'checked' if loop.first and not taken }} required>
+            <label for="sk{{ s.skill_id }}">{{ s.skill_name }} <span class="mono faint" style="font-size:11px;font-weight:400">{{ 'ALREADY REQUESTED' if taken else s.proficiency_level|upper }}</span></label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="field">
+        <label for="message">Message</label>
+        <textarea class="textarea" id="message" name="message" maxlength="600" minlength="10" required data-count="msg-count" placeholder="Say what you want to learn and what you can offer in return."></textarea>
+        <span class="counter" id="msg-count"></span>
+      </div>
+      <div class="field">
+        <label for="proposed_at">Propose a first session <span class="faint" style="font-weight:400">(optional)</span></label>
+        <input class="input" type="datetime-local" id="proposed_at" name="proposed_at" min="{{ now.strftime('%Y-%m-%dT%H:%M') }}">
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn" type="button" data-close>Cancel</button>
+      <button class="btn btn-brand" type="submit">{{ icon('send', 'i-sm') }} Send request</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

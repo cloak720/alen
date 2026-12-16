@@ -1,0 +1,48 @@
+{% extends "_app.html" %}
+{% from "_macros.html" import icon, avatar, chip, empty, rating_line, score %}
+{% block title %}Explore students{% endblock %}
+{% block crumb %}explore{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="label">directory.db</span>
+    <h1>Explore students</h1>
+    <p>Find someone who teaches what you want to learn.</p>
+  </div>
+</div>
+
+<form class="card filters" method="get" data-autosubmit>
+  <div class="input-icon q">{{ icon('search') }}<input class="input" type="search" name="q" value="{{ filters.q }}" placeholder="Name, college or skill" aria-label="Search"></div>
+  <select class="select" name="skill" aria-label="Teaches skill">
+    <option value="">Any skill</option>
+    {% for s in skill_names %}<option {{ 'selected' if filters.skill == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select class="select" name="department" aria-label="Department">
+    <option value="">Any department</option>
+    {% for d in departments %}<option {{ 'selected' if filters.department == d }}>{{ d }}</option>{% endfor %}
+  </select>
+  <select class="select" name="level" aria-label="Minimum teaching level">
+    <option value="">Any level</option>
+    {% for l in levels %}<option value="{{ l }}" {{ 'selected' if filters.level == l }}>{{ l }}{{ '+' if not loop.last }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-ink" type="submit" style="height:40px">Search</button>
+  <input type="hidden" name="sort" value="{{ filters.sort }}">
+</form>
+
+<div class="result-meta">
+  <span><b style="color:var(--ink)">{{ students|length }}</b> student{{ 's' if students|length != 1 }}{% if active_filters %} match your filters · <a class="link" href="{{ url_for('skills.explore') }}">Clear filters</a>{% endif %}</span>
+  <span class="row" style="gap:6px">Sort:
+    {% for key, label in [('rating', 'Top rated'), ('newest', 'Newest'), ('name', 'Name')] %}
+    <a class="btn btn-xs {{ 'btn-ink' if filters.sort == key else 'btn-ghost' }}" href="{{ url_for('skills.explore', q=filters.q or None, skill=filters.skill or None, department=filters.department or None, level=filters.level or None, sort=key) }}">{{ label }}</a>
+    {% endfor %}
+  </span>
+</div>
+
+{% if students %}
+<div class="match-grid">
+  {% for p in students %}{% include "students/_card.html" %}{% endfor %}
+</div>
+{% else %}
+{{ empty('search', 'No students found', 'Try a different skill or department, or clear the filters to see everyone.', url_for('skills.explore'), 'Clear filters') }}
+{% endif %}
+{% endblock %}
